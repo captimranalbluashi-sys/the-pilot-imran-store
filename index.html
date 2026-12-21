@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pilot Imran Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img class="brand-logo" src="assets/logo.jpg" alt="The Pilot Imran Store"><span>Pilot Imran</span></div>
+    <nav>
+      <a class="active" href="#store" data-i18n="navHome">الرئيسية</a>
+      <a href="#products" data-i18n="navShop">المتجر</a>
+      <a href="#story" data-i18n="navStory">قصتنا</a>
+    </nav>
+    <div class="header-actions">
+      <button class="lang-btn" id="langBtn" aria-label="تغيير اللغة">EN</button>
+      <button class="icon-btn" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
+      <button class="icon-btn cart-btn" id="cartBtn" aria-label="السلة"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L20.5 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg><span id="cartCount">0</span></button>
+      <button id="adminBtn" class="admin-btn" data-i18n="admin">لوحة التحكم</button>
+    </div>
+  </header>
+
+  <main id="store">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow" data-i18n="heroEyebrow">اطير بخيالك 🚀</p>
+        <h1 data-i18n="heroTitle">اجمع طائراتك،<br><em>واصنع عالمك!</em></h1>
+        <p class="hero-text" data-i18n="heroText">نماذج طيران حلوة وبتفاصيل رهيبة، اختار الطائرة المفضلة وابدأ مجموعتك.</p>
+        <a class="primary-btn" href="#products"><span data-i18n="shopNow">تسوّق الآن</span> <b>←</b></a>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-photo"></div>
+        <div class="floating-card"><span>تشكيلة مختارة</span><strong>من منتجاتنا المميزة</strong></div>
+      </div>
+    </section>
+
+    <section class="features" aria-label="مميزات المتجر">
+      <div><span class="feature-icon">◆</span><div><strong>جودة مضمونة</strong><small>اختيار بعناية</small></div></div>
+      <div><span class="feature-icon">↗</span><div><strong>توصيل سريع</strong><small>إلى باب منزلك</small></div></div>
+      <div><span class="feature-icon">↺</span><div><strong>إرجاع بسهولة</strong><small>خلال 14 يومًا</small></div></div>
+    </section>
+
+    <section id="products" class="catalog">
+      <div class="section-heading">
+        <div><p class="eyebrow" data-i18n="catalogEyebrow">اختيارات بايلوت عمران</p><h2 data-i18n="catalogTitle">الأكثر رواجًا</h2></div>
+        <div class="filters" id="filters">
+          <button class="active" data-filter="الكل" data-i18n="filterAll">الكل</button>
+          <button data-filter="طيران تجاري" data-i18n="filterAirlines">طيران تجاري</button>
+        </div>
+      </div>
+      <div class="product-grid" id="productGrid"></div>
+    </section>
+
+    <section id="story" class="story">
+      <div class="story-image"></div>
+      <div class="story-copy"><p class="eyebrow">قصتنا</p><h2>اختيارات تصنع الفرق</h2><p>نؤمن أن التفاصيل الصغيرة تصنع أسلوبًا كبيرًا. لذلك نختار لكل منتج ما يجمع بين الجودة والحضور الأنيق.</p><a href="#products">اكتشفي المجموعة</a></div>
+    </section>
+  </main>
+
+  <aside class="admin-panel" id="adminPanel" aria-hidden="true">
+    <div class="admin-head"><div><small>لوحة التحكم</small><h3>إدارة المتجر</h3></div><button class="close-admin" id="closeAdmin" aria-label="إغلاق">×</button></div>
+    <div class="admin-stats"><div><span>المنتجات</span><strong id="productCount">0</strong></div><div><span>فئة مختارة</span><strong>نَور</strong></div></div>
+    <button class="add-product" id="addProduct"><span>＋</span> إضافة منتج جديد</button>
+    <div class="admin-products" id="adminProducts"></div>
+  </aside>
+  <aside class="cart-panel" id="cartPanel" aria-hidden="true">
+    <div class="cart-head"><div><small>طلبيتك</small><h3>سلة التسوق</h3></div><button class="close-cart" id="closeCart" aria-label="إغلاق">×</button></div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-footer"><div class="cart-total"><span>المجموع</span><strong id="cartTotal">0 ر.ع</strong></div><button class="instagram-order" id="instagramOrder">إرسال الطلب عبر إنستغرام</button></div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <dialog id="productDialog">
+    <form id="productForm" method="dialog">
+      <div class="dialog-head"><h3 id="dialogTitle">إضافة منتج</h3><button type="button" id="closeDialog">×</button></div>
+      <input type="hidden" id="productId">
+      <label>اسم المنتج<input id="nameInput" required></label>
+      <label>الفئة<select id="categoryInput"><option>طيران تجاري</option></select></label>
+      <label>السعر (ر.ع)<input id="priceInput" type="number" min="1" required></label>
+      <label>رابط الصورة<input id="imageInput" type="url" required></label>
+      <button class="save-product" type="submit">حفظ المنتج</button>
+    </form>
+  </dialog>
+
+  <dialog id="orderDialog">
+    <div class="order-dialog">
+      <div class="dialog-head"><h3>تفاصيل الطلب</h3><button type="button" id="closeOrderDialog">×</button></div>
+      <p>انسخ الطلب وأرسله في محادثة إنستغرام.</p>
+      <textarea id="orderText" readonly></textarea>
+      <button class="save-product" id="copyOrder" type="button">نسخ الطلب</button>
+      <button class="instagram-order" id="openInstagram" type="button">فتح إنستغرام والمتابعة</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+const defaults=[
+ {id:1,name:'طيران الإمارات 2020',category:'طيران تجاري',price:420,image:'assets/365fcb46-a74d-48d9-b0b7-1dd1a34c3858.jpg'},
+ {id:2,name:'فلاي دبي',category:'طيران تجاري',price:290,image:'assets/96131cf8-07c0-4888-8845-285df718c4ac.jpg'},
+ {id:3,name:'Gulf Air',category:'طيران تجاري',price:350,image:'assets/b726b8c9-fb03-43a2-948b-4f4ca66f8025.jpg'},
+ {id:4,name:'الاتحاد للطيران',category:'طيران تجاري',price:380,image:'assets/eb4ff346-3eb2-4c08-9cd2-b3c2ba26f425.jpg'},
+ {id:5,name:'الطيران العماني',category:'طيران تجاري',price:360,image:'assets/ffb624c1-2a41-41b9-b5a7-5bb29a7dc9b9.jpg'}
+];
+let products=JSON.parse(localStorage.getItem('pilot-imran-products'))||defaults;
+let cartItems=JSON.parse(localStorage.getItem('pilot-imran-cart'))||[],activeFilter='الكل';
+const grid=document.getElementById('productGrid'),adminProducts=document.getElementById('adminProducts');
+function save(){localStorage.setItem('pilot-imran-products',JSON.stringify(products));render();}
+function saveCart(){localStorage.setItem('pilot-imran-cart',JSON.stringify(cartItems));renderCart();}
+function renderCart(){
+ const count=cartItems.reduce((sum,item)=>sum+item.qty,0);
+ document.getElementById('cartCount').textContent=count;
+ document.getElementById('cartItems').innerHTML=cartItems.length?cartItems.map(item=>`
+  <div class="cart-item">
+   <img src="${item.image}" alt="${item.name}">
+   <div><h4>${item.name}</h4><p>${item.price} ر.ع</p><div class="cart-qty"><button data-cart-minus="${item.id}">−</button><span>${item.qty}</span><button data-cart-plus="${item.id}">＋</button></div></div>
+   <button data-cart-remove="${item.id}" title="حذف" style="border:0;background:none;color:#a64d4d;cursor:pointer">⌫</button>
+  </div>`).join(''):'<div class="empty-cart">السلة فارغة<br><small>اختَر طائرة وأضِفها هنا</small></div>';
+ const total=cartItems.reduce((sum,item)=>sum+item.price*item.qty,0);
+ document.getElementById('cartTotal').textContent=`${total} ر.ع`;
+ document.getElementById('instagramOrder').disabled=!cartItems.length;
+}
+function render(){
+ const visible=activeFilter==='الكل'?products:products.filter(p=>p.category===activeFilter);
+ grid.innerHTML=visible.map(p=>`<article class="product-card"><div class="product-image"><img src="${p.image}" alt="${p.name}" loading="lazy"><button class="quick-add" data-id="${p.id}" aria-label="إضافة للسلة">＋</button></div><div class="product-meta"><div><h3>${p.name}</h3><p>${p.category}</p></div><div class="product-price">${p.price} ر.ع</div></div></article>`).join('')||'<p>لا توجد منتجات في هذه الفئة.</p>';
+ adminProducts.innerHTML=products.map(p=>`<div class="admin-product"><img src="${p.image}" alt=""><div><h4>${p.name}</h4><p>${p.category} · ${p.price} ر.ع</p></div><div class="admin-actions"><button data-edit="${p.id}" title="تعديل">✎</button><button data-delete="${p.id}" title="حذف">⌫</button></div></div>`).join('');
+ document.getElementById('productCount').textContent=products.length;
+}
+function openAdmin(){document.getElementById('adminPanel').classList.add('open');document.getElementById('overlay').classList.add('open');document.getElementById('adminPanel').setAttribute('aria-hidden','false')}
+function closeAdmin(){document.getElementById('adminPanel').classList.remove('open');document.getElementById('overlay').classList.remove('open');document.getElementById('adminPanel').setAttribute('aria-hidden','true')}
+document.getElementById('adminBtn').onclick=openAdmin;document.getElementById('closeAdmin').onclick=closeAdmin;
+document.getElementById('overlay').onclick=()=>{closeAdmin();closeCart();};
+document.getElementById('filters').onclick=e=>{if(e.target.dataset.filter){activeFilter=e.target.dataset.filter;document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');render()}};
+grid.onclick=e=>{
+ if(e.target.dataset.id){
+  const id=Number(e.target.dataset.id),product=products.find(p=>p.id===id);
+  if(!product)return;
+  const existing=cartItems.find(item=>item.id===id);
+  if(existing)existing.qty++;else cartItems.push({id:product.id,name:product.name,price:product.price,image:product.image,qty:1});
+  saveCart();openCart();
+ }
+};
+function openCart(){document.getElementById('cartPanel').classList.add('open');document.getElementById('cartPanel').setAttribute('aria-hidden','false');document.getElementById('overlay').classList.add('open')}
+function closeCart(){document.getElementById('cartPanel').classList.remove('open');document.getElementById('cartPanel').setAttribute('aria-hidden','true');document.getElementById('overlay').classList.remove('open')}
+document.getElementById('cartBtn').onclick=openCart;
+document.getElementById('closeCart').onclick=closeCart;
+document.getElementById('cartItems').onclick=e=>{
+ const plus=e.target.dataset.cartPlus,minus=e.target.dataset.cartMinus,remove=e.target.dataset.cartRemove;
+ if(plus){const item=cartItems.find(x=>x.id==plus);if(item)item.qty++}
+ if(minus){const item=cartItems.find(x=>x.id==minus);if(item){item.qty--;if(item.qty<=0)cartItems=cartItems.filter(x=>x.id!=minus)}}
+ if(remove)cartItems=cartItems.filter(x=>x.id!=remove);
+ if(plus||minus||remove)saveCart();
+};
+document.getElementById('instagramOrder').onclick=()=>{
+ const arLines=cartItems.map(item=>`• ${item.name} × ${item.qty} — ${item.price*item.qty} ر.ع`);
+ const text=`مرحبا The Pilot Imran Store 👋\nأريد طلب:\n${arLines.join('\n')}\nالمجموع: ${cartItems.reduce((sum,item)=>sum+item.price*item.qty,0)} ر.ع`;
+ document.getElementById('orderText').value=text;
+ document.getElementById('orderDialog').showModal();
+};
+document.getElementById('closeOrderDialog').onclick=()=>document.getElementById('orderDialog').close();
+document.getElementById('copyOrder').onclick=async()=>{
+ const button=document.getElementById('copyOrder'),text=document.getElementById('orderText');
+ await navigator.clipboard?.writeText(text.value).catch(()=>{});
+ text.select();
+ button.textContent='تم نسخ الطلب ✓';
+ button.classList.add('copied-feedback');
+ setTimeout(()=>{button.textContent='نسخ الطلب';button.classList.remove('copied-feedback')},1800);
+};
+document.getElementById('openInstagram').onclick=()=>window.open('https://www.instagram.com/thepilotimran.store/','_blank','noopener');
+adminProducts.onclick=e=>{const edit=e.target.dataset.edit,del=e.target.dataset.delete;if(edit)openDialog(products.find(p=>p.id==edit));if(del){const p=products.find(x=>x.id==del);if(p&&confirm(`حذف ${p.name}؟`)){products=products.filter(x=>x.id!=del);save()}}};
+const dialog=document.getElementById('productDialog');
+function openDialog(p=null){document.getElementById('dialogTitle').textContent=p?'تعديل المنتج':'إضافة منتج';document.getElementById('productId').value=p?p.id:'';document.getElementById('nameInput').value=p?p.name:'';document.getElementById('categoryInput').value=p?p.category:'حقائب';document.getElementById('priceInput').value=p?p.price:'';document.getElementById('imageInput').value=p?p.image:'';dialog.showModal()}
+document.getElementById('addProduct').onclick=()=>openDialog();document.getElementById('closeDialog').onclick=()=>dialog.close();
+document.getElementById('productForm').onsubmit=e=>{e.preventDefault();const id=document.getElementById('productId').value;const item={id:id?Number(id):Date.now(),name:document.getElementById('nameInput').value.trim(),category:document.getElementById('categoryInput').value,price:Number(document.getElementById('priceInput').value),image:document.getElementById('imageInput').value.trim()};if(id)products=products.map(p=>p.id==id?item:p);else products.unshift(item);save();dialog.close()};
+renderCart();
+render();
+
+const translations={
+ ar:{
+  navHome:'الرئيسية',navShop:'المتجر',navStory:'قصتنا',admin:'لوحة التحكم',
+  heroEyebrow:'اطير بخيالك 🚀',heroTitle:'اجمع طائراتك،<br><em>واصنع عالمك!</em>',
+  heroText:'نماذج طيران حلوة وبتفاصيل رهيبة، اختار الطائرة المفضلة وابدأ مجموعتك.',
+  shopNow:'تسوّق الآن',filterAll:'الكل',filterAirlines:'طيران تجاري',
+  catalogEyebrow:'اختيارات بايلوت عمران',catalogTitle:'الأكثر رواجًا'
+ },
+ en:{
+  navHome:'Home',navShop:'Shop',navStory:'Our Story',admin:'Dashboard',
+  heroEyebrow:'Fly Your Imagination 🚀',heroTitle:'Collect aircraft,<br><em>build your world!</em>',
+  heroText:'Awesome aircraft models with amazing details. Pick your favorite and start your collection.',
+  shopNow:'Shop Now',filterAll:'All',filterAirlines:'Commercial Airlines',
+  catalogEyebrow:"The Pilot Imran Selection",catalogTitle:'Most Popular'
+ }
+};
+let currentLang=localStorage.getItem('pilot-imran-lang')||'ar';
+function applyLanguage(lang){
+ currentLang=lang;
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.getElementById('langBtn').textContent=lang==='ar'?'EN':'ع';
+ document.querySelectorAll('[data-i18n]').forEach(el=>{
+  const key=el.dataset.i18n;
+  if(translations[lang][key]) el.innerHTML=translations[lang][key];
+ });
+ localStorage.setItem('pilot-imran-lang',lang);
+}
+document.getElementById('langBtn').addEventListener('click',()=>applyLanguage(currentLang==='ar'?'en':'ar'));
+applyLanguage(currentLang);
