@@ -5,10 +5,51 @@ const defaults=[
  {id:4,name:'الاتحاد للطيران',category:'طيران تجاري',price:380,image:'assets/eb4ff346-3eb2-4c08-9cd2-b3c2ba26f425.jpg'},
  {id:5,name:'الطيران العماني',category:'طيران تجاري',price:360,image:'assets/ffb624c1-2a41-41b9-b5a7-5bb29a7dc9b9.jpg'}
 ];
+const SUPABASE_URL='https://vauyglokwkrmquzgplni.supabase.co';
+const SUPABASE_KEY='sb_publishable_FEf-c_f5GszH_uD7BCWAbA_iSYGdNyA';
 let products=JSON.parse(localStorage.getItem('pilot-imran-products'))||defaults;
 let cartItems=JSON.parse(localStorage.getItem('pilot-imran-cart'))||[],activeFilter='الكل';
+let accessToken=localStorage.getItem('pilot-imran-access-token')||'';
 const grid=document.getElementById('productGrid'),adminProducts=document.getElementById('adminProducts');
-function save(){localStorage.setItem('pilot-imran-products',JSON.stringify(products));render();}
+async function supabaseRequest(path,options={}){
+ const headers={'apikey':SUPABASE_KEY,'Content-Type':'application/json'};
+ if(accessToken)headers.Authorization=`Bearer ${accessToken}`;
+ const response=await fetch(`${SUPABASE_URL}${path}`,{...options,headers:{...headers,...options.headers}});
+ if(!response.ok){
+  let message='تعذر الاتصال بقاعدة البيانات';
+  try{const body=await response.json();message=body.message||body.error_description||message}catch{}
+  throw new Error(message);
+ }
+ if(response.status===204)return null;
+ return response.json();
+}
+async function loadSharedStore(){
+ try{
+  const [sharedProducts,settings]=await Promise.all([
+   supabaseRequest('/rest/v1/products?select=*&order=sort_order.asc'),
+   supabaseRequest('/rest/v1/site_settings?select=*')
+  ]);
+  if(sharedProducts?.length)products=sharedProducts.map(p=>({id:p.id,name:p.name,category:p.category,price:Number(p.price),image:p.image}));
+  if(settings?.length){
+   const values=Object.fromEntries(settings.map(row=>[row.key,row.value]));
+   if(values.heroEyebrow)document.querySelector('[data-i18n="heroEyebrow"]').textContent=values.heroEyebrow;
+   if(values.heroTitle)document.querySelector('[data-i18n="heroTitle"]').innerHTML=values.heroTitle;
+   if(values.heroText)document.querySelector('[data-i18n="heroText"]').textContent=values.heroText;
+   if(values.storyTitle)document.getElementById('storyTitle').textContent=values.storyTitle;
+   if(values.storyText)document.getElementById('storyText').textContent=values.storyText;
+  }
+  render();
+ }catch(error){console.warn(error.message)}
+}
+async function save(){
+ localStorage.setItem('pilot-imran-products',JSON.stringify(products));
+ if(accessToken){
+  try{
+   await supabaseRequest('/rest/v1/products',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(products.map((p,index)=>({id:p.id,name:p.name,category:p.category,price:p.price,image:p.image,sort_order:index})))});
+  }catch(error){document.getElementById('adminStatus').textContent=error.message}
+ }
+ render();
+}
 function saveCart(){localStorage.setItem('pilot-imran-cart',JSON.stringify(cartItems));renderCart();}
 function renderCart(){
  const count=cartItems.reduce((sum,item)=>sum+item.qty,0);
@@ -72,7 +113,11 @@ document.getElementById('copyOrder').onclick=async()=>{
  setTimeout(()=>{button.textContent='نسخ الطلب';button.classList.remove('copied-feedback')},1800);
 };
 document.getElementById('openInstagram').onclick=()=>window.open('https://www.instagram.com/thepilotimran.store/','_blank','noopener');
-adminProducts.onclick=e=>{const edit=e.target.dataset.edit,del=e.target.dataset.delete;if(edit)openDialog(products.find(p=>p.id==edit));if(del){const p=products.find(x=>x.id==del);if(p&&confirm(`حذف ${p.name}؟`)){products=products.filter(x=>x.id!=del);save()}}};
+adminProducts.onclick=e=>{
+ const edit=e.target.dataset.edit,del=e.target.dataset.delete;
+ if(edit)openDialog(products.find(p=>p.id==edit));
+ if(del){const p=products.find(x=>String(x.id)==String(del));if(p&&confirm(`حذف ${p.name}؟`)){products=products.filter(x=>String(x.id)!=String(del));if(accessToken)supabaseRequest(`/rest/v1/products?id=eq.${del}`,{method:'DELETE'}).catch(error=>{document.getElementById('adminStatus').textContent=error.message});save()}}
+};
 const dialog=document.getElementById('productDialog');
 function openDialog(p=null){document.getElementById('dialogTitle').textContent=p?'تعديل المنتج':'إضافة منتج';document.getElementById('productId').value=p?p.id:'';document.getElementById('nameInput').value=p?p.name:'';document.getElementById('categoryInput').value=p?p.category:'حقائب';document.getElementById('priceInput').value=p?p.price:'';document.getElementById('imageInput').value=p?p.image:'';dialog.showModal()}
 document.getElementById('addProduct').onclick=()=>openDialog();document.getElementById('closeDialog').onclick=()=>dialog.close();
@@ -110,3 +155,76 @@ function applyLanguage(lang){
 }
 document.getElementById('langBtn').addEventListener('click',()=>applyLanguage(currentLang==='ar'?'en':'ar'));
 applyLanguage(currentLang);
+
+async function setAdminSession(email,password,signup=false){
+ const status=document.getElementById('adminStatus');
+ status.textContent=signup?'جارٍ إنشاء الحساب...':'جارٍ تسجيل الدخول...';
+ try{
+  const path=signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password';
+  const data=await supabaseRequest(path,{method:'POST',body:JSON.stringify({email,password})});
+  if(data.access_token){
+   accessToken=data.access_token;
+   localStorage.setItem('pilot-imran-access-token',accessToken);
+   status.textContent='تم تسجيل الدخول';
+   document.getElementById('settingsEditor').hidden=false;
+   document.getElementById('adminLogin').hidden=true;
+   document.getElementById('adminSignup').hidden=true;
+   document.getElementById('adminLogout').hidden=false;
+   loadSettingsEditor();
+  }else if(signup){
+   status.textContent='تم إنشاء الحساب. راجع بريدك لتفعيل الحساب إن كان مطلوبًا.';
+  }
+ }catch(error){status.textContent=error.message}
+}
+document.getElementById('adminLogin').onclick=()=>{
+ setAdminSession(document.getElementById('adminEmail').value.trim(),document.getElementById('adminPassword').value);
+};
+document.getElementById('adminSignup').onclick=()=>{
+ setAdminSession(document.getElementById('adminEmail').value.trim(),document.getElementById('adminPassword').value,true);
+};
+document.getElementById('adminLogout').onclick=()=>{
+ accessToken='';
+ localStorage.removeItem('pilot-imran-access-token');
+ document.getElementById('settingsEditor').hidden=true;
+ document.getElementById('adminLogin').hidden=false;
+ document.getElementById('adminSignup').hidden=false;
+ document.getElementById('adminLogout').hidden=true;
+ document.getElementById('adminStatus').textContent='تم تسجيل الخروج';
+};
+async function loadSettingsEditor(){
+ try{
+  const settings=await supabaseRequest('/rest/v1/site_settings?select=*');
+  const values=Object.fromEntries(settings.map(row=>[row.key,row.value]));
+  document.getElementById('heroEyebrowSetting').value=values.heroEyebrow||document.querySelector('[data-i18n="heroEyebrow"]').textContent;
+  document.getElementById('heroTitleSetting').value=values.heroTitle||document.querySelector('[data-i18n="heroTitle"]').textContent;
+  document.getElementById('heroTextSetting').value=values.heroText||document.querySelector('[data-i18n="heroText"]').textContent;
+  document.getElementById('storyTitleSetting').value=values.storyTitle||document.getElementById('storyTitle').textContent;
+  document.getElementById('storyTextSetting').value=values.storyText||document.getElementById('storyText').textContent;
+ }catch(error){document.getElementById('adminStatus').textContent=error.message}
+}
+document.getElementById('saveSettings').onclick=async()=>{
+ const rows=[
+  {key:'heroEyebrow',value:document.getElementById('heroEyebrowSetting').value.trim()},
+  {key:'heroTitle',value:document.getElementById('heroTitleSetting').value.trim()},
+  {key:'heroText',value:document.getElementById('heroTextSetting').value.trim()},
+  {key:'storyTitle',value:document.getElementById('storyTitleSetting').value.trim()},
+  {key:'storyText',value:document.getElementById('storyTextSetting').value.trim()}
+ ];
+ try{
+  await supabaseRequest('/rest/v1/site_settings',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(rows)});
+  if(rows[0].value)document.querySelector('[data-i18n="heroEyebrow"]').textContent=rows[0].value;
+  if(rows[1].value)document.querySelector('[data-i18n="heroTitle"]').innerHTML=rows[1].value;
+  if(rows[2].value)document.querySelector('[data-i18n="heroText"]').textContent=rows[2].value;
+  if(rows[3].value)document.getElementById('storyTitle').textContent=rows[3].value;
+  if(rows[4].value)document.getElementById('storyText').textContent=rows[4].value;
+  document.getElementById('adminStatus').textContent='تم حفظ الأقسام';
+ }catch(error){document.getElementById('adminStatus').textContent=error.message}
+};
+if(accessToken){
+ document.getElementById('settingsEditor').hidden=false;
+ document.getElementById('adminLogin').hidden=true;
+ document.getElementById('adminSignup').hidden=true;
+ document.getElementById('adminLogout').hidden=false;
+ loadSettingsEditor();
+}
+loadSharedStore();

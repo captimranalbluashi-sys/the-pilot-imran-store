@@ -57,12 +57,30 @@
 
     <section id="story" class="story">
       <div class="story-image"></div>
-      <div class="story-copy"><p class="eyebrow">قصتنا</p><h2>اختيارات تصنع الفرق</h2><p>نؤمن أن التفاصيل الصغيرة تصنع أسلوبًا كبيرًا. لذلك نختار لكل منتج ما يجمع بين الجودة والحضور الأنيق.</p><a href="#products">اكتشفي المجموعة</a></div>
+      <div class="story-copy"><p class="eyebrow">قصتنا</p><h2 id="storyTitle">اختيارات تصنع الفرق</h2><p id="storyText">نؤمن أن التفاصيل الصغيرة تصنع أسلوبًا كبيرًا. لذلك نختار لكل منتج ما يجمع بين الجودة والحضور الأنيق.</p><a href="#products">اكتشفي المجموعة</a></div>
     </section>
   </main>
 
   <aside class="admin-panel" id="adminPanel" aria-hidden="true">
     <div class="admin-head"><div><small>لوحة التحكم</small><h3>إدارة المتجر</h3></div><button class="close-admin" id="closeAdmin" aria-label="إغلاق">×</button></div>
+    <div class="admin-auth" id="adminAuth">
+      <p>الدخول للإدارة</p>
+      <input id="adminEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+      <input id="adminPassword" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+      <button id="adminLogin" type="button">دخول</button>
+      <button id="adminSignup" type="button">إنشاء حساب إداري</button>
+      <button id="adminLogout" type="button" hidden>تسجيل الخروج</button>
+      <small id="adminStatus"></small>
+    </div>
+    <div class="settings-editor" id="settingsEditor" hidden>
+      <h4>تعديل أقسام الواجهة</h4>
+      <label>عبارة القسم الرئيسي<textarea id="heroEyebrowSetting"></textarea></label>
+      <label>العنوان الرئيسي<textarea id="heroTitleSetting"></textarea></label>
+      <label>النص الرئيسي<textarea id="heroTextSetting"></textarea></label>
+      <label>عنوان قصتنا<input id="storyTitleSetting"></label>
+      <label>نص قصتنا<textarea id="storyTextSetting"></textarea></label>
+      <button id="saveSettings" type="button">حفظ الأقسام</button>
+    </div>
     <div class="admin-stats"><div><span>المنتجات</span><strong id="productCount">0</strong></div><div><span>فئة مختارة</span><strong>نَور</strong></div></div>
     <button class="add-product" id="addProduct"><span>＋</span> إضافة منتج جديد</button>
     <div class="admin-products" id="adminProducts"></div>
