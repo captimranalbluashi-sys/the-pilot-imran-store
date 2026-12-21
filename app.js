@@ -31,8 +31,9 @@ function render(){
 }
 function openAdmin(){document.getElementById('adminPanel').classList.add('open');document.getElementById('overlay').classList.add('open');document.getElementById('adminPanel').setAttribute('aria-hidden','false')}
 function closeAdmin(){document.getElementById('adminPanel').classList.remove('open');document.getElementById('overlay').classList.remove('open');document.getElementById('adminPanel').setAttribute('aria-hidden','true')}
-document.getElementById('adminBtn').onclick=openAdmin;document.getElementById('closeAdmin').onclick=closeAdmin;
+document.getElementById('closeAdmin').onclick=closeAdmin;
 document.getElementById('overlay').onclick=()=>{closeAdmin();closeCart();};
+if(new URLSearchParams(location.search).get('manage')==='1')openAdmin();
 document.getElementById('filters').onclick=e=>{if(e.target.dataset.filter){activeFilter=e.target.dataset.filter;document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');render()}};
 grid.onclick=e=>{
  if(e.target.dataset.id){
