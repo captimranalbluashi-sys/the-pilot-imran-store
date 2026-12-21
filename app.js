@@ -1,9 +1,9 @@
 const defaults=[
- {id:1,name:'طيران الإمارات 2020',category:'طيران تجاري',price:420,image:'assets/365fcb46-a74d-48d9-b0b7-1dd1a34c3858.jpg'},
- {id:2,name:'فلاي دبي',category:'طيران تجاري',price:290,image:'assets/96131cf8-07c0-4888-8845-285df718c4ac.jpg'},
- {id:3,name:'Gulf Air',category:'طيران تجاري',price:350,image:'assets/b726b8c9-fb03-43a2-948b-4f4ca66f8025.jpg'},
- {id:4,name:'الاتحاد للطيران',category:'طيران تجاري',price:380,image:'assets/eb4ff346-3eb2-4c08-9cd2-b3c2ba26f425.jpg'},
- {id:5,name:'الطيران العماني',category:'طيران تجاري',price:360,image:'assets/ffb624c1-2a41-41b9-b5a7-5bb29a7dc9b9.jpg'}
+ {id:1,name:'طيران الإمارات 2020',category:'طيران تجاري',price:420,stock:5,image:'assets/365fcb46-a74d-48d9-b0b7-1dd1a34c3858.jpg'},
+ {id:2,name:'فلاي دبي',category:'طيران تجاري',price:290,stock:5,image:'assets/96131cf8-07c0-4888-8845-285df718c4ac.jpg'},
+ {id:3,name:'Gulf Air',category:'طيران تجاري',price:350,stock:5,image:'assets/b726b8c9-fb03-43a2-948b-4f4ca66f8025.jpg'},
+ {id:4,name:'الاتحاد للطيران',category:'طيران تجاري',price:380,stock:5,image:'assets/eb4ff346-3eb2-4c08-9cd2-b3c2ba26f425.jpg'},
+ {id:5,name:'الطيران العماني',category:'طيران تجاري',price:360,stock:5,image:'assets/ffb624c1-2a41-41b9-b5a7-5bb29a7dc9b9.jpg'}
 ];
 const SUPABASE_URL='https://vauyglokwkrmquzgplni.supabase.co';
 const SUPABASE_KEY='sb_publishable_FEf-c_f5GszH_uD7BCWAbA_iSYGdNyA';
@@ -23,13 +23,30 @@ async function supabaseRequest(path,options={}){
  if(response.status===204)return null;
  return response.json();
 }
+async function uploadProductImage(file){
+ if(!accessToken)throw new Error('سجلي الدخول للإدارة أولًا');
+ if(!file)throw new Error('');
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'-');
+ const path=`${Date.now()}-${safeName}`;
+ const result=await fetch(`${SUPABASE_URL}/storage/v1/object/product-images/${encodeURIComponent(path)}`,{
+  method:'POST',
+  headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${accessToken}`,'Content-Type':file.type,'x-upsert':'true'},
+  body:file
+ });
+ if(!result.ok){
+  let message='تعذر رفع الصورة';
+  try{const body=await result.json();message=body.message||body.error||message}catch{}
+  throw new Error(message);
+ }
+ return `${SUPABASE_URL}/storage/v1/object/public/product-images/${encodeURIComponent(path)}`;
+}
 async function loadSharedStore(){
  try{
   const [sharedProducts,settings]=await Promise.all([
    supabaseRequest('/rest/v1/products?select=*&order=sort_order.asc'),
    supabaseRequest('/rest/v1/site_settings?select=*')
   ]);
-  if(sharedProducts?.length)products=sharedProducts.map(p=>({id:p.id,name:p.name,category:p.category,price:Number(p.price),image:p.image}));
+  if(sharedProducts?.length)products=sharedProducts.map(p=>({id:p.id,name:p.name,category:p.category,price:Number(p.price),stock:Number(p.stock||0),image:p.image}));
   if(settings?.length){
    const values=Object.fromEntries(settings.map(row=>[row.key,row.value]));
    if(values.heroEyebrow)document.querySelector('[data-i18n="heroEyebrow"]').textContent=values.heroEyebrow;
@@ -45,7 +62,7 @@ async function save(){
  localStorage.setItem('pilot-imran-products',JSON.stringify(products));
  if(accessToken){
   try{
-   await supabaseRequest('/rest/v1/products',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(products.map((p,index)=>({id:p.id,name:p.name,category:p.category,price:p.price,image:p.image,sort_order:index})))});
+   await supabaseRequest('/rest/v1/products',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(products.map((p,index)=>({id:p.id,name:p.name,category:p.category,price:p.price,stock:Number(p.stock||0),image:p.image,sort_order:index})))});
   }catch(error){document.getElementById('adminStatus').textContent=error.message}
  }
  render();
@@ -66,8 +83,8 @@ function renderCart(){
 }
 function render(){
  const visible=activeFilter==='الكل'?products:products.filter(p=>p.category===activeFilter);
- grid.innerHTML=visible.map(p=>`<article class="product-card"><div class="product-image"><img src="${p.image}" alt="${p.name}" loading="lazy"><button class="quick-add" data-id="${p.id}" aria-label="إضافة للسلة">＋</button></div><div class="product-meta"><div><h3>${p.name}</h3><p>${p.category}</p></div><div class="product-price">${p.price} ر.ع</div></div></article>`).join('')||(products.length?'<p>لا توجد منتجات في هذه الفئة.</p>':'<div class="empty-catalog"><p>قائمة المنتجات فارغة.</p><button data-restore-products>استعادة نماذج الطائرات</button></div>');
- adminProducts.innerHTML=products.map(p=>`<div class="admin-product"><img src="${p.image}" alt=""><div><h4>${p.name}</h4><p>${p.category} · ${p.price} ر.ع</p></div><div class="admin-actions"><button data-edit="${p.id}" title="تعديل">✎</button><button data-delete="${p.id}" title="حذف">⌫</button></div></div>`).join('');
+ grid.innerHTML=visible.map(p=>`<article class="product-card"><div class="product-image"><img src="${p.image}" alt="${p.name}" loading="lazy"><span class="stock-badge ${Number(p.stock||0)<=0?'out':''}">${Number(p.stock||0)>0?`متوفر ${p.stock}`:'نفد المخزون'}</span>${Number(p.stock||0)>0?`<button class="quick-add" data-id="${p.id}" aria-label="إضافة للسلة">＋</button>`:''}</div><div class="product-meta"><div><h3>${p.name}</h3><p>${p.category}</p></div><div class="product-price">${p.price} ر.ع</div></div></article>`).join('')||(products.length?'<p>لا توجد منتجات في هذه الفئة.</p>':'<div class="empty-catalog"><p>قائمة المنتجات فارغة.</p><button data-restore-products>استعادة نماذج الطائرات</button></div>');
+ adminProducts.innerHTML=products.map(p=>`<div class="admin-product"><img src="${p.image}" alt=""><div><h4>${p.name}</h4><p>${p.category} · ${p.price} ر.ع · مخزون ${p.stock||0}</p></div><div class="admin-actions"><button data-edit="${p.id}" title="تعديل">✎</button><button data-delete="${p.id}" title="حذف">⌫</button></div></div>`).join('');
  document.getElementById('productCount').textContent=products.length;
 }
 function openAdmin(){document.getElementById('adminPanel').classList.add('open');document.getElementById('overlay').classList.add('open');document.getElementById('adminPanel').setAttribute('aria-hidden','false')}
@@ -81,8 +98,9 @@ grid.onclick=e=>{
  if(e.target.dataset.id){
   const id=Number(e.target.dataset.id),product=products.find(p=>p.id===id);
   if(!product)return;
+  if(Number(product.stock||0)<=0)return;
   const existing=cartItems.find(item=>item.id===id);
-  if(existing)existing.qty++;else cartItems.push({id:product.id,name:product.name,price:product.price,image:product.image,qty:1});
+  if(existing){if(existing.qty<Number(product.stock||0))existing.qty++}else cartItems.push({id:product.id,name:product.name,price:product.price,stock:Number(product.stock||0),image:product.image,qty:1});
   saveCart();openCart();
  }
 };
@@ -92,7 +110,7 @@ document.getElementById('cartBtn').onclick=openCart;
 document.getElementById('closeCart').onclick=closeCart;
 document.getElementById('cartItems').onclick=e=>{
  const plus=e.target.dataset.cartPlus,minus=e.target.dataset.cartMinus,remove=e.target.dataset.cartRemove;
- if(plus){const item=cartItems.find(x=>x.id==plus);if(item)item.qty++}
+ if(plus){const item=cartItems.find(x=>x.id==plus);if(item&&item.qty<Number(item.stock||9999))item.qty++}
  if(minus){const item=cartItems.find(x=>x.id==minus);if(item){item.qty--;if(item.qty<=0)cartItems=cartItems.filter(x=>x.id!=minus)}}
  if(remove)cartItems=cartItems.filter(x=>x.id!=remove);
  if(plus||minus||remove)saveCart();
@@ -119,9 +137,33 @@ adminProducts.onclick=e=>{
  if(del){const p=products.find(x=>String(x.id)==String(del));if(p&&confirm(`حذف ${p.name}؟`)){products=products.filter(x=>String(x.id)!=String(del));if(accessToken)supabaseRequest(`/rest/v1/products?id=eq.${del}`,{method:'DELETE'}).catch(error=>{document.getElementById('adminStatus').textContent=error.message});save()}}
 };
 const dialog=document.getElementById('productDialog');
-function openDialog(p=null){document.getElementById('dialogTitle').textContent=p?'تعديل المنتج':'إضافة منتج';document.getElementById('productId').value=p?p.id:'';document.getElementById('nameInput').value=p?p.name:'';document.getElementById('categoryInput').value=p?p.category:'حقائب';document.getElementById('priceInput').value=p?p.price:'';document.getElementById('imageInput').value=p?p.image:'';dialog.showModal()}
+function openDialog(p=null){
+ document.getElementById('dialogTitle').textContent=p?'تعديل المنتج':'إضافة منتج';
+ document.getElementById('productId').value=p?p.id:'';
+ document.getElementById('nameInput').value=p?p.name:'';
+ document.getElementById('categoryInput').value=p?p.category:'طيران تجاري';
+ document.getElementById('priceInput').value=p?p.price:'';
+ document.getElementById('stockInput').value=p?Number(p.stock||0):1;
+ document.getElementById('imageInput').value='';
+ document.getElementById('imageUrlInput').value=p?p.image.startsWith('assets/')?'':p.image:'';
+ dialog.showModal();
+}
 document.getElementById('addProduct').onclick=()=>openDialog();document.getElementById('closeDialog').onclick=()=>dialog.close();
-document.getElementById('productForm').onsubmit=e=>{e.preventDefault();const id=document.getElementById('productId').value;const item={id:id?Number(id):Date.now(),name:document.getElementById('nameInput').value.trim(),category:document.getElementById('categoryInput').value,price:Number(document.getElementById('priceInput').value),image:document.getElementById('imageInput').value.trim()};if(id)products=products.map(p=>p.id==id?item:p);else products.unshift(item);save();dialog.close()};
+document.getElementById('productForm').onsubmit=async e=>{
+ e.preventDefault();
+ const id=document.getElementById('productId').value;
+ const file=document.getElementById('imageInput').files[0];
+ const url=document.getElementById('imageUrlInput').value.trim();
+ try{
+  let image=url;
+  if(file)image=await uploadProductImage(file);
+  if(!image){throw new Error('اختاري صورة للمنتج أو أدخلي رابطًا')}
+  const item={id:id?Number(id):Date.now(),name:document.getElementById('nameInput').value.trim(),category:document.getElementById('categoryInput').value,price:Number(document.getElementById('priceInput').value),stock:Number(document.getElementById('stockInput').value),image};
+  if(id)products=products.map(p=>p.id==id?item:p);else products.unshift(item);
+  await save();
+  dialog.close();
+ }catch(error){document.getElementById('adminStatus').textContent=error.message}
+};
 renderCart();
 render();
 

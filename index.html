@@ -99,7 +99,9 @@
       <label>اسم المنتج<input id="nameInput" required></label>
       <label>الفئة<select id="categoryInput"><option>طيران تجاري</option></select></label>
       <label>السعر (ر.ع)<input id="priceInput" type="number" min="1" required></label>
-      <label>رابط الصورة<input id="imageInput" type="url" required></label>
+      <label>الكمية المتوفرة (المخزون)<input id="stockInput" type="number" min="0" value="1" required></label>
+      <label>صورة المنتج<input id="imageInput" type="file" accept="image/*"></label>
+      <label>أو رابط صورة<input id="imageUrlInput" type="url"></label>
       <button class="save-product" type="submit">حفظ المنتج</button>
     </form>
   </dialog>
