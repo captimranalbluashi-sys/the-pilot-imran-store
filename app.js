@@ -14,7 +14,12 @@ const grid=document.getElementById('productGrid'),adminProducts=document.getElem
 async function supabaseRequest(path,options={}){
  const headers={'apikey':SUPABASE_KEY,'Content-Type':'application/json'};
  if(accessToken)headers.Authorization=`Bearer ${accessToken}`;
- const response=await fetch(`${SUPABASE_URL}${path}`,{...options,headers:{...headers,...options.headers}});
+ let response;
+ try{
+  response=await fetch(`${SUPABASE_URL}${path}`,{...options,headers:{...headers,...options.headers}});
+ }catch(error){
+  throw new Error(`تعذر الاتصال بـ Supabase. تحقق من عنوان المشروع أو اتصال الإنترنت (${error.message})`);
+ }
  if(!response.ok){
   let message='تعذر الاتصال بقاعدة البيانات';
   try{const body=await response.json();message=body.message||body.error_description||message}catch{}
