@@ -25,7 +25,7 @@ function renderCart(){
 }
 function render(){
  const visible=activeFilter==='الكل'?products:products.filter(p=>p.category===activeFilter);
- grid.innerHTML=visible.map(p=>`<article class="product-card"><div class="product-image"><img src="${p.image}" alt="${p.name}" loading="lazy"><button class="quick-add" data-id="${p.id}" aria-label="إضافة للسلة">＋</button></div><div class="product-meta"><div><h3>${p.name}</h3><p>${p.category}</p></div><div class="product-price">${p.price} ر.ع</div></div></article>`).join('')||'<p>لا توجد منتجات في هذه الفئة.</p>';
+ grid.innerHTML=visible.map(p=>`<article class="product-card"><div class="product-image"><img src="${p.image}" alt="${p.name}" loading="lazy"><button class="quick-add" data-id="${p.id}" aria-label="إضافة للسلة">＋</button></div><div class="product-meta"><div><h3>${p.name}</h3><p>${p.category}</p></div><div class="product-price">${p.price} ر.ع</div></div></article>`).join('')||(products.length?'<p>لا توجد منتجات في هذه الفئة.</p>':'<div class="empty-catalog"><p>قائمة المنتجات فارغة.</p><button data-restore-products>استعادة نماذج الطائرات</button></div>');
  adminProducts.innerHTML=products.map(p=>`<div class="admin-product"><img src="${p.image}" alt=""><div><h4>${p.name}</h4><p>${p.category} · ${p.price} ر.ع</p></div><div class="admin-actions"><button data-edit="${p.id}" title="تعديل">✎</button><button data-delete="${p.id}" title="حذف">⌫</button></div></div>`).join('');
  document.getElementById('productCount').textContent=products.length;
 }
@@ -36,6 +36,7 @@ document.getElementById('overlay').onclick=()=>{closeAdmin();closeCart();};
 if(new URLSearchParams(location.search).get('manage')==='1')openAdmin();
 document.getElementById('filters').onclick=e=>{if(e.target.dataset.filter){activeFilter=e.target.dataset.filter;document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');render()}};
 grid.onclick=e=>{
+ if(e.target.closest('[data-restore-products]')){products=[...defaults];save();return}
  if(e.target.dataset.id){
   const id=Number(e.target.dataset.id),product=products.find(p=>p.id===id);
   if(!product)return;
